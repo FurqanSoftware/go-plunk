@@ -154,6 +154,28 @@ error: its status is `plunk.SendThrottled`, and nothing is sent. Without a
 `Window`, each recipient gets the email only once, ever. If you send without a
 template, `Throttle` needs a `Key` that identifies the notification.
 
+### Emails
+
+Use the ID returned by `Send` to look up an email. Until a scheduled email goes
+out, you can also move or cancel it:
+
+```go
+// Get an email
+email, err := client.GetEmail(ctx, "email_id")
+fmt.Println(email.Status)
+
+// Send a scheduled email at another time
+email, err := client.RescheduleEmail(ctx, "email_id", &plunk.RescheduleEmailRequest{
+    At: "2026-11-02T09:00:00Z",
+})
+
+// Cancel a scheduled email
+email, err := client.CancelEmail(ctx, "email_id")
+```
+
+Once the email is sending, sent or cancelled, the last two fail with the error
+code `EMAIL_NOT_SCHEDULED`.
+
 ### Track Event
 
 This requires a public API key. See [Create a Client](#create-a-client).
