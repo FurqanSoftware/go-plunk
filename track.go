@@ -21,14 +21,18 @@ type TrackResponse struct {
 	Timestamp string `json:"timestamp"`
 }
 
-// Track tracks an event for a contact. It accepts both secret and public API
-// keys.
+// Track tracks an event for a contact. It requires a public API key, which is
+// taken from PublicKey, or from APIKey if PublicKey is empty.
 func (c *Client) Track(ctx context.Context, req *TrackRequest) (*TrackResponse, error) {
 	var resp struct {
 		Success bool          `json:"success"`
 		Data    TrackResponse `json:"data"`
 	}
-	if err := c.do(ctx, http.MethodPost, "/v1/track", req, &resp); err != nil {
+	key := c.PublicKey
+	if key == "" {
+		key = c.APIKey
+	}
+	if err := c.doWithKey(ctx, key, http.MethodPost, "/v1/track", req, &resp); err != nil {
 		return nil, err
 	}
 	return &resp.Data, nil

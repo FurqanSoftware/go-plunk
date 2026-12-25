@@ -40,15 +40,35 @@ func WithHTTPClient(hc *http.Client) Option {
 	})
 }
 
+// WithPublicKey returns an [Option] that sets the public API key (pk_*) used by
+// [Client.Track].
+func WithPublicKey(key string) Option {
+	return OptionFunc(func(c *Client) {
+		c.PublicKey = key
+	})
+}
+
 // Client is a Plunk API client. Use [New] to create one.
 type Client struct {
-	APIKey     string
+	// APIKey authenticates all requests, except those of [Client.Track] when
+	// PublicKey is set.
+	APIKey string
+
+	// PublicKey is the public API key (pk_*) used by [Client.Track]. If empty,
+	// APIKey is used.
+	PublicKey string
+
 	BaseURL    string
 	HTTPClient *http.Client
 	Retry      RetryConfig
 }
 
 // New creates a new Plunk API client with the given API key and options.
+//
+// [Client.Track] requires a public API key, and all other methods a secret one.
+// Pass the secret key as apiKey and the public key using [WithPublicKey] to use
+// both with the same client. A client that only tracks events can be given the
+// public key as apiKey.
 //
 // Transient failures are retried by default. See [RetryConfig] for the
 // conditions, and [WithRetry] and [WithoutRetry] to change them.
@@ -65,7 +85,13 @@ func New(apiKey string, opts ...Option) *Client {
 	return c
 }
 
+// do performs a request authenticated with APIKey.
 func (c *Client) do(ctx context.Context, method, path string, reqBody, respBody any) error {
+	return c.doWithKey(ctx, c.APIKey, method, path, reqBody, respBody)
+}
+
+// doWithKey performs a request authenticated with the given API key.
+func (c *Client) doWithKey(ctx context.Context, key, method, path string, reqBody, respBody any) error {
 	var body []byte
 	if reqBody != nil {
 		var err error
@@ -89,7 +115,7 @@ func (c *Client) do(ctx context.Context, method, path string, reqBody, respBody 
 		if reqBody != nil {
 			req.Header.Set("Content-Type", "application/json")
 		}
-		req.Header.Set("Authorization", "Bearer "+c.APIKey)
+		req.Header.Set("Authorization", "Bearer "+key)
 
 		data, resp, err := c.attempt(req)
 

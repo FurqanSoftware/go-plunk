@@ -20,6 +20,15 @@ import "github.com/FurqanSoftware/go-plunk"
 client := plunk.New("sk_...")
 ```
 
+Tracking events requires a public API key (`pk_...`), while everything else
+requires a secret one (`sk_...`). Pass both to use them with the same client:
+
+```go
+client := plunk.New("sk_...", plunk.WithPublicKey("pk_..."))
+```
+
+If you only track events, `plunk.New("pk_...")` is enough.
+
 Options can be passed to customize the client:
 
 ```go
@@ -81,6 +90,8 @@ resp, err := client.Send(ctx, &plunk.SendRequest{
 ```
 
 ### Track Event
+
+This requires a public API key. See [Create a Client](#create-a-client).
 
 ```go
 resp, err := client.Track(ctx, &plunk.TrackRequest{

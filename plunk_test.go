@@ -119,6 +119,47 @@ func TestTrack(t *testing.T) {
 	}
 }
 
+func TestAPIKeySelection(t *testing.T) {
+	track := func(c *Client) error {
+		_, err := c.Track(context.Background(), &TrackRequest{Email: "user@example.com", Event: "signup"})
+		return err
+	}
+	verify := func(c *Client) error {
+		_, err := c.Verify(context.Background(), &VerifyRequest{Email: "user@example.com"})
+		return err
+	}
+
+	tests := []struct {
+		name   string
+		apiKey string
+		opts   []Option
+		call   func(*Client) error
+		want   string
+	}{
+		{"track uses public key", "sk_test", []Option{WithPublicKey("pk_test")}, track, "Bearer pk_test"},
+		{"track falls back to API key", "pk_test", nil, track, "Bearer pk_test"},
+		{"other methods use API key", "sk_test", []Option{WithPublicKey("pk_test")}, verify, "Bearer sk_test"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var got string
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				got = r.Header.Get("Authorization")
+				w.Write([]byte(`{"success":true,"data":{}}`))
+			}))
+			defer srv.Close()
+
+			c := New(tt.apiKey, append(tt.opts, WithBaseURL(srv.URL))...)
+			if err := tt.call(c); err != nil {
+				t.Fatal(err)
+			}
+			if got != tt.want {
+				t.Errorf("authorization = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestVerify(t *testing.T) {
 	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path != "/v1/verify" {
