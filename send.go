@@ -7,6 +7,11 @@ import (
 
 // SendRequest is the request for [Client.Send].
 type SendRequest struct {
+	// IdempotencyKey identifies the operation, so that Plunk performs it at most
+	// once. It covers the request as a whole, not each recipient. See
+	// [ErrIdempotencyKeyReused].
+	IdempotencyKey string
+
 	To          []Address
 	From        Address
 	Subject     string
@@ -81,7 +86,7 @@ func (c *Client) Send(ctx context.Context, req *SendRequest) (*SendResponse, err
 		Success bool         `json:"success"`
 		Data    SendResponse `json:"data"`
 	}
-	if err := c.do(ctx, http.MethodPost, "/v1/send", jr, &resp); err != nil {
+	if err := c.doWithKeys(ctx, c.APIKey, req.IdempotencyKey, http.MethodPost, "/v1/send", jr, &resp); err != nil {
 		return nil, err
 	}
 	return &resp.Data, nil

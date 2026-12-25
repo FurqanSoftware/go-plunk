@@ -8,6 +8,10 @@ import (
 // TrackRequest is the request for [Client.Track]. Subscribed defaults to true
 // on the server when nil.
 type TrackRequest struct {
+	// IdempotencyKey identifies the operation, so that Plunk performs it at most
+	// once. See [ErrIdempotencyKeyReused].
+	IdempotencyKey string `json:"-"`
+
 	Email      string         `json:"email"`
 	Event      string         `json:"event"`
 	Subscribed *bool          `json:"subscribed,omitempty"`
@@ -32,7 +36,7 @@ func (c *Client) Track(ctx context.Context, req *TrackRequest) (*TrackResponse, 
 	if key == "" {
 		key = c.APIKey
 	}
-	if err := c.doWithKey(ctx, key, http.MethodPost, "/v1/track", req, &resp); err != nil {
+	if err := c.doWithKeys(ctx, key, req.IdempotencyKey, http.MethodPost, "/v1/track", req, &resp); err != nil {
 		return nil, err
 	}
 	return &resp.Data, nil

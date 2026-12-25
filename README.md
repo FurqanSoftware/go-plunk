@@ -60,10 +60,10 @@ client := plunk.New("sk_...", plunk.WithRetry(plunk.RetryConfig{
 client := plunk.New("sk_...", plunk.WithoutRetry())
 ```
 
-The Plunk API has no idempotency key, so retries apply to non-idempotent
-requests such as `Send` as well. A request that reached Plunk but whose
-response was lost in transit is retried, and the email is sent twice. If a
-duplicate send is worse than a lost one, narrow the conditions with
+Retries apply to non-idempotent requests such as `Send` as well. A request that
+reached Plunk but whose response was lost in transit is retried, and the email
+is sent twice. To prevent that, set an [idempotency key](#idempotency) on `Send`
+and `Track` requests. For other methods, you can narrow the conditions with
 `Retryable`:
 
 ```go
@@ -77,6 +77,30 @@ client := plunk.New("sk_...", plunk.WithRetry(plunk.RetryConfig{
     },
 }))
 ```
+
+### Idempotency
+
+Set `IdempotencyKey` on a `Send` or `Track` request to have Plunk perform it at
+most once. Use a key that is unique to the operation:
+
+```go
+resp, err := client.Send(ctx, &plunk.SendRequest{
+    IdempotencyKey: "receipt-order-1234",
+    // ...
+})
+if errors.Is(err, plunk.ErrIdempotencyKeyReused) {
+    // The key has already been used, and nothing was sent this time.
+}
+```
+
+Plunk refuses a reused key instead of returning the original response, so you
+can get this error from a single call: if the first attempt reached Plunk but
+its response was lost, the automatic retry is refused.
+
+It does not always mean that the email was sent, as Plunk also keeps the key
+when the original request failed with a 5xx status. The `originalStatusCode` in
+the error's `Details` tells these apart. Keys expire after 24 hours, and are
+released if the request fails with a 4xx status.
 
 ### Send Transactional Email
 

@@ -87,11 +87,12 @@ func New(apiKey string, opts ...Option) *Client {
 
 // do performs a request authenticated with APIKey.
 func (c *Client) do(ctx context.Context, method, path string, reqBody, respBody any) error {
-	return c.doWithKey(ctx, c.APIKey, method, path, reqBody, respBody)
+	return c.doWithKeys(ctx, c.APIKey, "", method, path, reqBody, respBody)
 }
 
-// doWithKey performs a request authenticated with the given API key.
-func (c *Client) doWithKey(ctx context.Context, key, method, path string, reqBody, respBody any) error {
+// doWithKeys performs a request authenticated with the given API key. The
+// idempotency key is sent with every attempt, unless it is empty.
+func (c *Client) doWithKeys(ctx context.Context, apiKey, idempotencyKey, method, path string, reqBody, respBody any) error {
 	var body []byte
 	if reqBody != nil {
 		var err error
@@ -115,7 +116,10 @@ func (c *Client) doWithKey(ctx context.Context, key, method, path string, reqBod
 		if reqBody != nil {
 			req.Header.Set("Content-Type", "application/json")
 		}
-		req.Header.Set("Authorization", "Bearer "+key)
+		req.Header.Set("Authorization", "Bearer "+apiKey)
+		if idempotencyKey != "" {
+			req.Header.Set("Idempotency-Key", idempotencyKey)
+		}
 
 		data, resp, err := c.attempt(req)
 

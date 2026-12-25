@@ -18,11 +18,12 @@ const (
 // RetryConfig configures how a [Client] retries failed requests.
 //
 // Requests are retried for transient failures: network errors and the status
-// codes 408, 429 and 5xx. Because the Plunk API has no idempotency key,
-// retries apply to non-idempotent requests such as [Client.Send] as well. A
-// request that reached Plunk but whose response was lost in transit is
-// therefore retried, and the email is sent twice. Set Retryable to narrow the
-// conditions if duplicate sends are worse than lost ones.
+// codes 408, 429 and 5xx. This includes non-idempotent requests such as
+// [Client.Send]. If a request reached Plunk but its response was lost in
+// transit, retrying it sends the email twice. Set an idempotency key on the
+// request to prevent that, in which case the retry fails with
+// [ErrIdempotencyKeyReused]. For methods without idempotency keys, set Retryable
+// to narrow the conditions.
 type RetryConfig struct {
 	// MaxAttempts is the total number of attempts made, including the first
 	// one. Values below 2 disable retries. If zero, [DefaultMaxAttempts] is

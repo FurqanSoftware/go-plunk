@@ -2,8 +2,20 @@ package plunk
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 )
+
+// ErrIdempotencyKeyReused matches, using [errors.Is], an [Error] returned because
+// the idempotency key of the request has already been used. The request was not
+// performed again.
+//
+// Plunk keeps a key for 24 hours if the request that used it succeeded or
+// failed with a 5xx status, and releases it on a 4xx status. When the client
+// retries a request, the key may have been used by an earlier attempt of the
+// same call. The "originalStatusCode" in Details is the status of the request
+// that used the key, or nil if it is still in progress.
+var ErrIdempotencyKeyReused = errors.New("plunk: idempotency key reused")
 
 // Error represents an error response from the Plunk API. It can be inspected
 // using [errors.As].
@@ -51,6 +63,12 @@ func (e *Error) Error() string {
 		return fmt.Sprintf("plunk: %s (status %d)", e.Message, e.StatusCode)
 	}
 	return fmt.Sprintf("plunk: %s (status %d, code %s)", e.Message, e.StatusCode, e.Code)
+}
+
+// Is reports whether target is [ErrIdempotencyKeyReused] and e has the matching
+// code.
+func (e *Error) Is(target error) bool {
+	return target == ErrIdempotencyKeyReused && e.Code == "IDEMPOTENCY_KEY_REUSED"
 }
 
 // parseError returns the [Error] for a response with the given status code and
