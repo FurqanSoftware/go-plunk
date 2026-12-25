@@ -23,8 +23,15 @@ func TestCreateCampaign(t *testing.T) {
 		if req["name"] != "Launch" {
 			t.Errorf("name = %v, want Launch", req["name"])
 		}
-		if req["audienceType"] != "ALL" {
-			t.Errorf("audienceType = %v, want ALL", req["audienceType"])
+		if req["audienceType"] != "FILTERED" {
+			t.Errorf("audienceType = %v, want FILTERED", req["audienceType"])
+		}
+		if req["type"] != "HEADLESS" {
+			t.Errorf("type = %v, want HEADLESS", req["type"])
+		}
+		cond, _ := req["audienceCondition"].(map[string]any)
+		if cond["logic"] != "AND" {
+			t.Errorf("audienceCondition = %v, want the condition", req["audienceCondition"])
 		}
 
 		w.Header().Set("Content-Type", "application/json")
@@ -34,7 +41,7 @@ func TestCreateCampaign(t *testing.T) {
 				"id":          "camp1",
 				"name":        "Launch",
 				"subject":     "We're live!",
-				"type":        "ALL",
+				"type":        "HEADLESS",
 				"status":      "DRAFT",
 				"scheduledAt": nil,
 			},
@@ -46,7 +53,12 @@ func TestCreateCampaign(t *testing.T) {
 		Subject:      "We're live!",
 		Body:         "<h1>Hello</h1>",
 		From:         "hello@acme.com",
-		AudienceType: AudienceAll,
+		AudienceType: AudienceFiltered,
+		Type:         TemplateHeadless,
+		AudienceCondition: map[string]any{
+			"logic":  "AND",
+			"groups": []any{},
+		},
 	})
 	if err != nil {
 		t.Fatal(err)

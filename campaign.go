@@ -34,16 +34,17 @@ type Campaign struct {
 
 // CreateCampaignRequest is the request for [Client.CreateCampaign].
 type CreateCampaignRequest struct {
-	Name           string         `json:"name"`
-	Subject        string         `json:"subject"`
-	Body           string         `json:"body"`
-	From           string         `json:"from"`
-	AudienceType   string         `json:"audienceType"`
-	Description    string         `json:"description,omitempty"`
-	FromName       string         `json:"fromName,omitempty"`
-	ReplyTo        string         `json:"replyTo,omitempty"`
-	SegmentID      string         `json:"segmentId,omitempty"`
-	AudienceFilter map[string]any `json:"audienceFilter,omitempty"`
+	Name              string         `json:"name"`
+	Subject           string         `json:"subject"`
+	Body              string         `json:"body"`
+	From              string         `json:"from"`
+	AudienceType      string         `json:"audienceType"`
+	Type              string         `json:"type,omitempty"` // One of the Template* constants; Plunk defaults to TemplateMarketing.
+	Description       string         `json:"description,omitempty"`
+	FromName          string         `json:"fromName,omitempty"`
+	ReplyTo           string         `json:"replyTo,omitempty"`
+	SegmentID         string         `json:"segmentId,omitempty"`
+	AudienceCondition map[string]any `json:"audienceCondition,omitempty"`
 }
 
 // CreateCampaign creates a new campaign. It requires a secret API key.

@@ -11,6 +11,7 @@ import (
 const (
 	TemplateTransactional = "TRANSACTIONAL"
 	TemplateMarketing     = "MARKETING"
+	TemplateHeadless      = "HEADLESS" // Sent without Plunk's footer and unsubscribe headers.
 )
 
 // Template represents a Plunk email template.
