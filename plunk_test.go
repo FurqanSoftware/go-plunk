@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"testing"
 )
 
@@ -205,31 +206,70 @@ func TestVerify(t *testing.T) {
 func TestAPIError(t *testing.T) {
 	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusUnauthorized)
-		json.NewEncoder(w).Encode(map[string]any{
-			"code":    401,
-			"error":   "Unauthorized",
-			"message": "Invalid API key",
-			"time":    1234567890,
-		})
+		w.WriteHeader(http.StatusUnprocessableEntity)
+		io.WriteString(w, `{
+			"success": false,
+			"error": {
+				"code": "VALIDATION_ERROR",
+				"message": "Request validation failed",
+				"statusCode": 422,
+				"requestId": "abc-123",
+				"errors": [
+					{"field": "email", "message": "Invalid email address", "code": "invalid_format"}
+				],
+				"details": {"resource": "Contact"},
+				"suggestion": "Check the email."
+			},
+			"timestamp": "2025-11-30T10:30:00.000Z"
+		}`)
 	})
 
-	_, err := c.Track(context.Background(), &TrackRequest{
-		Email: "user@example.com",
-		Event: "signup",
-	})
-	if err == nil {
-		t.Fatal("expected error")
-	}
-
+	_, err := c.Track(context.Background(), &TrackRequest{Email: "user", Event: "signup"})
 	var apiErr *Error
 	if !errors.As(err, &apiErr) {
-		t.Fatalf("expected *Error, got %T", err)
+		t.Fatalf("expected *Error, got %v", err)
 	}
-	if apiErr.StatusCode != 401 {
-		t.Errorf("status code = %d, want 401", apiErr.StatusCode)
+	want := &Error{
+		StatusCode: 422,
+		Code:       "VALIDATION_ERROR",
+		Message:    "Request validation failed",
+		RequestID:  "abc-123",
+		Errors:     []FieldError{{Field: "email", Message: "Invalid email address", Code: "invalid_format"}},
+		Details:    map[string]any{"resource": "Contact"},
+		Suggestion: "Check the email.",
 	}
-	if apiErr.Message != "Invalid API key" {
-		t.Errorf("message = %s, want Invalid API key", apiErr.Message)
+	if !reflect.DeepEqual(apiErr, want) {
+		t.Errorf("error = %+v, want %+v", apiErr, want)
+	}
+	if got, want := err.Error(), "plunk: Request validation failed (status 422, code VALIDATION_ERROR)"; got != want {
+		t.Errorf("Error() = %q, want %q", got, want)
+	}
+}
+
+func TestAPIErrorUnknownFormat(t *testing.T) {
+	for _, body := range []string{
+		"<html>Forbidden</html>",
+		`{"message":"Forbidden"}`,
+		`{"error":"Forbidden"}`,
+		"",
+	} {
+		t.Run(body, func(t *testing.T) {
+			c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+				w.WriteHeader(http.StatusForbidden)
+				io.WriteString(w, body)
+			})
+
+			_, err := c.Track(context.Background(), &TrackRequest{Email: "user@example.com", Event: "signup"})
+			var apiErr *Error
+			if !errors.As(err, &apiErr) {
+				t.Fatalf("expected *Error, got %v", err)
+			}
+			if apiErr.StatusCode != http.StatusForbidden {
+				t.Errorf("status code = %d, want 403", apiErr.StatusCode)
+			}
+			if apiErr.Message != body {
+				t.Errorf("message = %q, want %q", apiErr.Message, body)
+			}
+		})
 	}
 }

@@ -132,14 +132,7 @@ func (c *Client) doWithKey(ctx context.Context, key, method, path string, reqBod
 		}
 
 		if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-			apiErr := &Error{StatusCode: resp.StatusCode}
-			if err := json.Unmarshal(data, apiErr); err != nil {
-				return &Error{
-					StatusCode: resp.StatusCode,
-					Message:    string(data),
-				}
-			}
-			return apiErr
+			return parseError(resp.StatusCode, data)
 		}
 
 		if respBody != nil && len(data) > 0 {

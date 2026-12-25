@@ -207,6 +207,11 @@ API errors are returned as `*plunk.Error` and can be inspected with `errors.As`:
 ```go
 var apiErr *plunk.Error
 if errors.As(err, &apiErr) {
-    fmt.Println(apiErr.StatusCode, apiErr.Message)
+    fmt.Println(apiErr.StatusCode, apiErr.Code, apiErr.Message)
+    for _, fe := range apiErr.Errors {
+        fmt.Println(fe.Field, fe.Message)
+    }
 }
 ```
+
+Include `apiErr.RequestID` when contacting Plunk support.

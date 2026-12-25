@@ -64,8 +64,11 @@ func TestRetryExhausted(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusServiceUnavailable)
 		json.NewEncoder(w).Encode(map[string]any{
-			"code":    503,
-			"message": "Service Unavailable",
+			"success": false,
+			"error": map[string]any{
+				"code":    "INTERNAL_SERVER_ERROR",
+				"message": "Service Unavailable",
+			},
 		})
 	})
 
@@ -89,8 +92,11 @@ func TestNoRetryOnClientError(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusUnauthorized)
 		json.NewEncoder(w).Encode(map[string]any{
-			"code":    401,
-			"message": "Invalid API key",
+			"success": false,
+			"error": map[string]any{
+				"code":    "INVALID_API_KEY",
+				"message": "Invalid API key",
+			},
 		})
 	})
 
