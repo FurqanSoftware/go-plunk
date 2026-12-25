@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"reflect"
 	"testing"
 )
 
@@ -20,39 +21,90 @@ func TestCreateTemplate(t *testing.T) {
 		body, _ := io.ReadAll(r.Body)
 		var req map[string]any
 		json.Unmarshal(body, &req)
-		if req["name"] != "Welcome" {
-			t.Errorf("name = %v, want Welcome", req["name"])
+		want := map[string]any{
+			"name":        "Welcome",
+			"description": "Sent on signup",
+			"subject":     "Welcome!",
+			"body":        "<h1>Hi</h1>",
+			"from":        "hello@acme.com",
+			"fromName":    "Acme",
+			"replyTo":     "support@acme.com",
+			"type":        "TRANSACTIONAL",
 		}
-		if req["type"] != "TRANSACTIONAL" {
-			t.Errorf("type = %v, want TRANSACTIONAL", req["type"])
+		if !reflect.DeepEqual(req, want) {
+			t.Errorf("request = %v, want %v", req, want)
 		}
 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusCreated)
-		json.NewEncoder(w).Encode(map[string]any{
-			"id":        "t1",
-			"name":      "Welcome",
-			"subject":   "Welcome!",
-			"body":      "<h1>Hi</h1>",
-			"type":      "TRANSACTIONAL",
+		io.WriteString(w, `{
+			"id": "t1",
+			"name": "Welcome",
+			"description": "Sent on signup",
+			"subject": "Welcome!",
+			"body": "<h1>Hi</h1>",
+			"from": "hello@acme.com",
+			"fromName": "Acme",
+			"replyTo": "support@acme.com",
+			"type": "TRANSACTIONAL",
+			"projectId": "p1",
 			"createdAt": "2025-01-01T00:00:00Z",
-		})
+			"updatedAt": "2025-01-02T00:00:00Z"
+		}`)
 	})
 
 	resp, err := c.CreateTemplate(context.Background(), &CreateTemplateRequest{
-		Name:    "Welcome",
-		Subject: "Welcome!",
-		Body:    "<h1>Hi</h1>",
-		Type:    TemplateTransactional,
+		Name:        "Welcome",
+		Description: "Sent on signup",
+		Subject:     "Welcome!",
+		Body:        "<h1>Hi</h1>",
+		From:        "hello@acme.com",
+		FromName:    "Acme",
+		ReplyTo:     "support@acme.com",
+		Type:        TemplateTransactional,
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if resp.ID != "t1" {
-		t.Errorf("id = %s, want t1", resp.ID)
+	want := &Template{
+		ID:          "t1",
+		Name:        "Welcome",
+		Description: "Sent on signup",
+		Subject:     "Welcome!",
+		Body:        "<h1>Hi</h1>",
+		From:        "hello@acme.com",
+		FromName:    "Acme",
+		ReplyTo:     "support@acme.com",
+		Type:        TemplateTransactional,
+		CreatedAt:   "2025-01-01T00:00:00Z",
+		UpdatedAt:   "2025-01-02T00:00:00Z",
 	}
-	if resp.Type != TemplateTransactional {
-		t.Errorf("type = %s, want TRANSACTIONAL", resp.Type)
+	if !reflect.DeepEqual(resp, want) {
+		t.Errorf("template = %+v, want %+v", resp, want)
+	}
+}
+
+func TestCreateTemplateOmitsOptionalFields(t *testing.T) {
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		var req map[string]any
+		json.NewDecoder(r.Body).Decode(&req)
+		for _, k := range []string{"type", "description", "fromName", "replyTo"} {
+			if v, ok := req[k]; ok {
+				t.Errorf("%s = %q, want it omitted", k, v)
+			}
+		}
+		w.WriteHeader(http.StatusCreated)
+		io.WriteString(w, `{"id": "t1"}`)
+	})
+
+	_, err := c.CreateTemplate(context.Background(), &CreateTemplateRequest{
+		Name:    "Welcome",
+		Subject: "Welcome!",
+		Body:    "<h1>Hi</h1>",
+		From:    "hello@acme.com",
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }
 

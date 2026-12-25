@@ -144,6 +144,7 @@ tmpl, err := client.CreateTemplate(ctx, &plunk.CreateTemplateRequest{
     Name:    "Welcome",
     Subject: "Welcome!",
     Body:    "<h1>Hello</h1>",
+    From:    "hello@acme.com",
     Type:    plunk.TemplateTransactional,
 })
 

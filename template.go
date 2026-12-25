@@ -16,20 +16,30 @@ const (
 
 // Template represents a Plunk email template.
 type Template struct {
-	ID        string `json:"id"`
-	Name      string `json:"name"`
-	Subject   string `json:"subject"`
-	Body      string `json:"body"`
-	Type      string `json:"type"`
-	CreatedAt string `json:"createdAt"`
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	Subject     string `json:"subject"`
+	Body        string `json:"body"`
+	From        string `json:"from"`
+	FromName    string `json:"fromName"`
+	ReplyTo     string `json:"replyTo"`
+	Type        string `json:"type"`
+	CreatedAt   string `json:"createdAt"`
+	UpdatedAt   string `json:"updatedAt"`
 }
 
-// CreateTemplateRequest is the request for [Client.CreateTemplate].
+// CreateTemplateRequest is the request for [Client.CreateTemplate]. The domain
+// of From must be verified for the project.
 type CreateTemplateRequest struct {
-	Name    string `json:"name"`
-	Subject string `json:"subject"`
-	Body    string `json:"body"`
-	Type    string `json:"type"`
+	Name        string `json:"name"`
+	Subject     string `json:"subject"`
+	Body        string `json:"body"`
+	From        string `json:"from"`
+	Type        string `json:"type,omitempty"` // One of the Template* constants; Plunk defaults to TemplateMarketing.
+	Description string `json:"description,omitempty"`
+	FromName    string `json:"fromName,omitempty"`
+	ReplyTo     string `json:"replyTo,omitempty"`
 }
 
 // CreateTemplate creates a new email template. It requires a secret API key.
