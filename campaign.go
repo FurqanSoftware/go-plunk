@@ -20,31 +20,54 @@ const (
 	CampaignScheduled = "SCHEDULED"
 	CampaignSending   = "SENDING"
 	CampaignSent      = "SENT"
+	CampaignCancelled = "CANCELLED"
 )
 
 // Campaign represents a Plunk campaign.
 type Campaign struct {
-	ID          string  `json:"id"`
-	Name        string  `json:"name"`
-	Subject     string  `json:"subject"`
-	Type        string  `json:"type"`
-	Status      string  `json:"status"`
-	ScheduledAt *string `json:"scheduledAt"`
+	ID          string `json:"id"`
+	Name        string `json:"name"`
+	Description string `json:"description"`
+	Subject     string `json:"subject"`
+	Body        string `json:"body"`
+	From        string `json:"from"`
+	FromName    string `json:"fromName"`
+	ReplyTo     string `json:"replyTo"`
+	Type        string `json:"type"`
+	Status      string `json:"status"`
+
+	AudienceType      string           `json:"audienceType"`
+	AudienceCondition *FilterCondition `json:"audienceCondition"` // Set when AudienceType is AudienceFiltered.
+	SegmentID         string           `json:"segmentId"`         // Set when AudienceType is AudienceSegment.
+
+	TotalRecipients int `json:"totalRecipients"`
+	SentCount       int `json:"sentCount"`
+	DeliveredCount  int `json:"deliveredCount"`
+	OpenedCount     int `json:"openedCount"`
+	ClickedCount    int `json:"clickedCount"`
+	BouncedCount    int `json:"bouncedCount"`
+
+	ScheduledFor *string `json:"scheduledFor"` // Nil unless the campaign is scheduled.
+	SentAt       *string `json:"sentAt"`       // Nil if the campaign has not been sent.
+	CreatedAt    string  `json:"createdAt"`
+	UpdatedAt    string  `json:"updatedAt"`
 }
 
-// CreateCampaignRequest is the request for [Client.CreateCampaign].
+// CreateCampaignRequest is the request for [Client.CreateCampaign]. SegmentID is
+// required when AudienceType is [AudienceSegment], and AudienceCondition when it
+// is [AudienceFiltered].
 type CreateCampaignRequest struct {
-	Name              string         `json:"name"`
-	Subject           string         `json:"subject"`
-	Body              string         `json:"body"`
-	From              string         `json:"from"`
-	AudienceType      string         `json:"audienceType"`
-	Type              string         `json:"type,omitempty"` // One of the Template* constants; Plunk defaults to TemplateMarketing.
-	Description       string         `json:"description,omitempty"`
-	FromName          string         `json:"fromName,omitempty"`
-	ReplyTo           string         `json:"replyTo,omitempty"`
-	SegmentID         string         `json:"segmentId,omitempty"`
-	AudienceCondition map[string]any `json:"audienceCondition,omitempty"`
+	Name              string           `json:"name"`
+	Subject           string           `json:"subject"`
+	Body              string           `json:"body"`
+	From              string           `json:"from"`
+	AudienceType      string           `json:"audienceType"`
+	Type              string           `json:"type,omitempty"` // One of the Template* constants; Plunk defaults to TemplateMarketing.
+	Description       string           `json:"description,omitempty"`
+	FromName          string           `json:"fromName,omitempty"`
+	ReplyTo           string           `json:"replyTo,omitempty"`
+	SegmentID         string           `json:"segmentId,omitempty"`
+	AudienceCondition *FilterCondition `json:"audienceCondition,omitempty"`
 }
 
 // CreateCampaign creates a new campaign. It requires a secret API key.

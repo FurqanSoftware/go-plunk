@@ -168,6 +168,23 @@ campaign, err := client.CreateCampaign(ctx, &plunk.CreateCampaignRequest{
     AudienceType: plunk.AudienceAll,
 })
 
+// Create a campaign for the contacts matching a filter
+campaign, err := client.CreateCampaign(ctx, &plunk.CreateCampaignRequest{
+    Name:         "Premium Launch",
+    Subject:      "We're live!",
+    Body:         "<h1>Hello</h1>",
+    From:         "hello@acme.com",
+    AudienceType: plunk.AudienceFiltered,
+    AudienceCondition: &plunk.FilterCondition{
+        Logic: plunk.LogicAnd,
+        Groups: []plunk.FilterGroup{
+            {Filters: []plunk.Filter{
+                {Field: "data.plan", Operator: plunk.OpEquals, Value: "premium"},
+            }},
+        },
+    },
+})
+
 // List campaigns
 list, err := client.ListCampaigns(ctx, &plunk.ListCampaignsRequest{
     Status: plunk.CampaignDraft,
