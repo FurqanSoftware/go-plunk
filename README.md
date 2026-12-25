@@ -113,6 +113,28 @@ resp, err := client.Send(ctx, &plunk.SendRequest{
 })
 ```
 
+Set `Delivery` to schedule the email, or to limit how often a recipient gets it:
+
+```go
+resp, err := client.Send(ctx, &plunk.SendRequest{
+    To:       []plunk.Address{plunk.Addr("recipient@example.com")},
+    From:     plunk.Address{Name: "Acme", Email: "hello@acme.com"},
+    Template: "template_id",
+    Delivery: &plunk.Delivery{
+        At:       "2026-11-01T09:00:00Z",
+        Throttle: &plunk.Throttle{Window: "24h"},
+    },
+})
+for _, email := range resp.Emails {
+    fmt.Println(email.Contact.Email, email.Status) // Queued, scheduled or throttled.
+}
+```
+
+An email can be scheduled at most 30 days ahead. A throttled email is not an
+error: its status is `plunk.SendThrottled`, and nothing is sent. Without a
+`Window`, each recipient gets the email only once, ever. If you send without a
+template, `Throttle` needs a `Key` that identifies the notification.
+
 ### Track Event
 
 This requires a public API key. See [Create a Client](#create-a-client).
