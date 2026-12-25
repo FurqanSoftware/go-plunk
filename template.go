@@ -41,17 +41,17 @@ func (c *Client) CreateTemplate(ctx context.Context, req *CreateTemplateRequest)
 	return &resp, nil
 }
 
-// ListTemplatesRequest is the request for [Client.ListTemplates].
+// ListTemplatesRequest is the request for [Client.ListTemplates]. Page is 1-based.
 type ListTemplatesRequest struct {
-	Limit  int
-	Cursor string
-	Type   string
-	Search string
+	Page     int
+	PageSize int
+	Type     string
+	Search   string
 }
 
 // ListTemplatesResponse is the response from [Client.ListTemplates].
 type ListTemplatesResponse struct {
-	Templates  []Template `json:"templates"`
+	Templates  []Template `json:"data"`
 	Total      int        `json:"total"`
 	Page       int        `json:"page"`
 	PageSize   int        `json:"pageSize"`
@@ -63,11 +63,11 @@ type ListTemplatesResponse struct {
 func (c *Client) ListTemplates(ctx context.Context, req *ListTemplatesRequest) (*ListTemplatesResponse, error) {
 	q := url.Values{}
 	if req != nil {
-		if req.Limit > 0 {
-			q.Set("limit", strconv.Itoa(req.Limit))
+		if req.Page > 0 {
+			q.Set("page", strconv.Itoa(req.Page))
 		}
-		if req.Cursor != "" {
-			q.Set("cursor", req.Cursor)
+		if req.PageSize > 0 {
+			q.Set("pageSize", strconv.Itoa(req.PageSize))
 		}
 		if req.Type != "" {
 			q.Set("type", req.Type)

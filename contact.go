@@ -83,9 +83,10 @@ type ListContactsRequest struct {
 	Search     string
 }
 
-// ListContactsResponse is the response from [Client.ListContacts].
+// ListContactsResponse is the response from [Client.ListContacts]. Total is only
+// set on the first page, the one requested without a cursor.
 type ListContactsResponse struct {
-	Contacts []Contact `json:"contacts"`
+	Contacts []Contact `json:"data"`
 	Cursor   *string   `json:"cursor"`
 	HasMore  bool      `json:"hasMore"`
 	Total    int       `json:"total"`

@@ -59,16 +59,16 @@ func (c *Client) CreateCampaign(ctx context.Context, req *CreateCampaignRequest)
 	return &resp.Data, nil
 }
 
-// ListCampaignsRequest is the request for [Client.ListCampaigns].
+// ListCampaignsRequest is the request for [Client.ListCampaigns]. Page is 1-based.
 type ListCampaignsRequest struct {
-	Limit  int
-	Cursor string
-	Status string
+	Page     int
+	PageSize int
+	Status   string
 }
 
 // ListCampaignsResponse is the response from [Client.ListCampaigns].
 type ListCampaignsResponse struct {
-	Campaigns  []Campaign `json:"campaigns"`
+	Campaigns  []Campaign `json:"data"`
 	Total      int        `json:"total"`
 	Page       int        `json:"page"`
 	PageSize   int        `json:"pageSize"`
@@ -80,11 +80,11 @@ type ListCampaignsResponse struct {
 func (c *Client) ListCampaigns(ctx context.Context, req *ListCampaignsRequest) (*ListCampaignsResponse, error) {
 	q := url.Values{}
 	if req != nil {
-		if req.Limit > 0 {
-			q.Set("limit", strconv.Itoa(req.Limit))
+		if req.Page > 0 {
+			q.Set("page", strconv.Itoa(req.Page))
 		}
-		if req.Cursor != "" {
-			q.Set("cursor", req.Cursor)
+		if req.PageSize > 0 {
+			q.Set("pageSize", strconv.Itoa(req.PageSize))
 		}
 		if req.Status != "" {
 			q.Set("status", req.Status)

@@ -149,8 +149,9 @@ tmpl, err := client.CreateTemplate(ctx, &plunk.CreateTemplateRequest{
 
 // List templates
 list, err := client.ListTemplates(ctx, &plunk.ListTemplatesRequest{
-    Limit: 10,
-    Type:  plunk.TemplateMarketing,
+    Page:     1,
+    PageSize: 10,
+    Type:     plunk.TemplateMarketing,
 })
 ```
 

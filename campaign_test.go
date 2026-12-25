@@ -79,13 +79,19 @@ func TestListCampaigns(t *testing.T) {
 		if r.URL.Path != "/campaigns" {
 			t.Errorf("path = %s, want /campaigns", r.URL.Path)
 		}
+		if got := r.URL.Query().Get("page"); got != "2" {
+			t.Errorf("page = %s, want 2", got)
+		}
+		if got := r.URL.Query().Get("pageSize"); got != "5" {
+			t.Errorf("pageSize = %s, want 5", got)
+		}
 		if got := r.URL.Query().Get("status"); got != "SENT" {
 			t.Errorf("status = %s, want SENT", got)
 		}
 
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]any{
-			"campaigns": []any{
+			"data": []any{
 				map[string]any{
 					"id":          "camp1",
 					"name":        "Launch",
@@ -95,15 +101,17 @@ func TestListCampaigns(t *testing.T) {
 					"scheduledAt": nil,
 				},
 			},
-			"total":      1,
-			"page":       1,
-			"pageSize":   20,
-			"totalPages": 1,
+			"total":      6,
+			"page":       2,
+			"pageSize":   5,
+			"totalPages": 2,
 		})
 	})
 
 	resp, err := c.ListCampaigns(context.Background(), &ListCampaignsRequest{
-		Status: CampaignSent,
+		Page:     2,
+		PageSize: 5,
+		Status:   CampaignSent,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -114,8 +122,8 @@ func TestListCampaigns(t *testing.T) {
 	if resp.Campaigns[0].Status != CampaignSent {
 		t.Errorf("status = %s, want SENT", resp.Campaigns[0].Status)
 	}
-	if resp.Total != 1 {
-		t.Errorf("total = %d, want 1", resp.Total)
+	if resp.Total != 6 {
+		t.Errorf("total = %d, want 6", resp.Total)
 	}
 }
 

@@ -154,11 +154,14 @@ func TestListContacts(t *testing.T) {
 		if got := r.URL.Query().Get("search"); got != "user" {
 			t.Errorf("search = %s, want user", got)
 		}
+		if got := r.URL.Query().Get("cursor"); got != "cur0" {
+			t.Errorf("cursor = %s, want cur0", got)
+		}
 
 		w.Header().Set("Content-Type", "application/json")
 		cursor := "cur1"
 		json.NewEncoder(w).Encode(map[string]any{
-			"contacts": []any{
+			"data": []any{
 				map[string]any{
 					"id":         "c1",
 					"email":      "user@example.com",
@@ -176,6 +179,7 @@ func TestListContacts(t *testing.T) {
 
 	resp, err := c.ListContacts(context.Background(), &ListContactsRequest{
 		Limit:  10,
+		Cursor: "cur0",
 		Search: "user",
 	})
 	if err != nil {
@@ -186,6 +190,9 @@ func TestListContacts(t *testing.T) {
 	}
 	if resp.Contacts[0].ID != "c1" {
 		t.Errorf("contacts[0].id = %s, want c1", resp.Contacts[0].ID)
+	}
+	if resp.Cursor == nil || *resp.Cursor != "cur1" {
+		t.Errorf("cursor = %v, want cur1", resp.Cursor)
 	}
 	if !resp.HasMore {
 		t.Error("hasMore = false, want true")

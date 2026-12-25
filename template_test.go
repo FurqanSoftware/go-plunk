@@ -64,8 +64,11 @@ func TestListTemplates(t *testing.T) {
 		if r.URL.Path != "/templates" {
 			t.Errorf("path = %s, want /templates", r.URL.Path)
 		}
-		if got := r.URL.Query().Get("limit"); got != "5" {
-			t.Errorf("limit = %s, want 5", got)
+		if got := r.URL.Query().Get("page"); got != "2" {
+			t.Errorf("page = %s, want 2", got)
+		}
+		if got := r.URL.Query().Get("pageSize"); got != "5" {
+			t.Errorf("pageSize = %s, want 5", got)
 		}
 		if got := r.URL.Query().Get("type"); got != "MARKETING" {
 			t.Errorf("type = %s, want MARKETING", got)
@@ -73,7 +76,7 @@ func TestListTemplates(t *testing.T) {
 
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(map[string]any{
-			"templates": []any{
+			"data": []any{
 				map[string]any{
 					"id":        "t1",
 					"name":      "Promo",
@@ -84,15 +87,16 @@ func TestListTemplates(t *testing.T) {
 				},
 			},
 			"total":      10,
-			"page":       1,
+			"page":       2,
 			"pageSize":   5,
 			"totalPages": 2,
 		})
 	})
 
 	resp, err := c.ListTemplates(context.Background(), &ListTemplatesRequest{
-		Limit: 5,
-		Type:  TemplateMarketing,
+		Page:     2,
+		PageSize: 5,
+		Type:     TemplateMarketing,
 	})
 	if err != nil {
 		t.Fatal(err)
