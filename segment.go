@@ -5,33 +5,33 @@ import (
 	"net/http"
 )
 
-// Segment represents a Plunk segment.
+// Segment type constants.
+const (
+	SegmentDynamic = "DYNAMIC" // Members are the contacts matching a condition.
+	SegmentStatic  = "STATIC"  // Members are managed manually.
+)
+
+// Segment represents a Plunk segment. Condition is nil for static segments.
 type Segment struct {
-	ID              string         `json:"id"`
-	Name            string         `json:"name"`
-	Filters         SegmentFilters `json:"filters"`
-	TrackMembership bool           `json:"trackMembership"`
-	MemberCount     int            `json:"memberCount"`
+	ID              string           `json:"id"`
+	Name            string           `json:"name"`
+	Description     string           `json:"description"`
+	Type            string           `json:"type"`
+	Condition       *FilterCondition `json:"condition"`
+	TrackMembership bool             `json:"trackMembership"`
+	MemberCount     int              `json:"memberCount"`
+	CreatedAt       string           `json:"createdAt"`
+	UpdatedAt       string           `json:"updatedAt"`
 }
 
-// SegmentFilters represents the filter conditions for a segment.
-type SegmentFilters struct {
-	Operator   string            `json:"operator"`
-	Conditions []SegmentCondition `json:"conditions"`
-}
-
-// SegmentCondition represents a single filter condition within a segment.
-type SegmentCondition struct {
-	Field    string `json:"field"`
-	Operator string `json:"operator"`
-	Value    string `json:"value"`
-}
-
-// CreateSegmentRequest is the request for [Client.CreateSegment].
+// CreateSegmentRequest is the request for [Client.CreateSegment]. Condition is
+// required for dynamic segments, and ignored for static ones.
 type CreateSegmentRequest struct {
-	Name            string         `json:"name"`
-	Filters         SegmentFilters `json:"filters"`
-	TrackMembership bool           `json:"trackMembership,omitempty"`
+	Name            string           `json:"name"`
+	Description     string           `json:"description,omitempty"`
+	Type            string           `json:"type,omitempty"` // One of the Segment* constants; Plunk defaults to SegmentDynamic.
+	Condition       *FilterCondition `json:"condition,omitempty"`
+	TrackMembership bool             `json:"trackMembership,omitempty"`
 }
 
 // CreateSegment creates a new segment. It requires a secret API key.

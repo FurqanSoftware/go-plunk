@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"reflect"
 	"testing"
 )
 
@@ -23,6 +24,16 @@ func TestCreateSegment(t *testing.T) {
 		if req["name"] != "Premium Users" {
 			t.Errorf("name = %v, want Premium Users", req["name"])
 		}
+		if req["type"] != "DYNAMIC" {
+			t.Errorf("type = %v, want DYNAMIC", req["type"])
+		}
+		if req["description"] != "On the premium plan" {
+			t.Errorf("description = %v, want On the premium plan", req["description"])
+		}
+		cond, _ := req["condition"].(map[string]any)
+		if cond["logic"] != "AND" {
+			t.Errorf("condition = %v, want the condition", req["condition"])
+		}
 		if req["trackMembership"] != true {
 			t.Errorf("trackMembership = %v, want true", req["trackMembership"])
 		}
@@ -30,31 +41,27 @@ func TestCreateSegment(t *testing.T) {
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusCreated)
 		json.NewEncoder(w).Encode(map[string]any{
-			"id":   "seg1",
-			"name": "Premium Users",
-			"filters": map[string]any{
-				"operator": "AND",
-				"conditions": []any{
-					map[string]any{
-						"field":    "data.plan",
-						"operator": "equals",
-						"value":    "premium",
-					},
-				},
-			},
+			"id":              "seg1",
+			"name":            "Premium Users",
+			"description":     "On the premium plan",
+			"type":            "DYNAMIC",
+			"condition":       cond,
 			"trackMembership": true,
 			"memberCount":     42,
 		})
 	})
 
-	resp, err := c.CreateSegment(context.Background(), &CreateSegmentRequest{
-		Name: "Premium Users",
-		Filters: SegmentFilters{
-			Operator: "AND",
-			Conditions: []SegmentCondition{
-				{Field: "data.plan", Operator: "equals", Value: "premium"},
-			},
+	condition := &FilterCondition{
+		Logic: LogicAnd,
+		Groups: []FilterGroup{
+			{Filters: []Filter{{Field: "data.plan", Operator: OpEquals, Value: "premium"}}},
 		},
+	}
+	resp, err := c.CreateSegment(context.Background(), &CreateSegmentRequest{
+		Name:            "Premium Users",
+		Description:     "On the premium plan",
+		Type:            SegmentDynamic,
+		Condition:       condition,
 		TrackMembership: true,
 	})
 	if err != nil {
@@ -66,11 +73,8 @@ func TestCreateSegment(t *testing.T) {
 	if resp.MemberCount != 42 {
 		t.Errorf("memberCount = %d, want 42", resp.MemberCount)
 	}
-	if len(resp.Filters.Conditions) != 1 {
-		t.Fatalf("len(conditions) = %d, want 1", len(resp.Filters.Conditions))
-	}
-	if resp.Filters.Conditions[0].Field != "data.plan" {
-		t.Errorf("conditions[0].field = %s, want data.plan", resp.Filters.Conditions[0].Field)
+	if !reflect.DeepEqual(resp.Condition, condition) {
+		t.Errorf("condition = %+v, want %+v", resp.Condition, condition)
 	}
 }
 
@@ -88,14 +92,18 @@ func TestListSegments(t *testing.T) {
 			{
 				"id":              "seg1",
 				"name":            "Premium Users",
-				"filters":         map[string]any{},
+				"description":     nil,
+				"type":            "DYNAMIC",
+				"condition":       map[string]any{"logic": "OR", "groups": []any{}},
 				"trackMembership": true,
 				"memberCount":     42,
 			},
 			{
 				"id":              "seg2",
 				"name":            "Free Users",
-				"filters":         map[string]any{},
+				"description":     nil,
+				"type":            "STATIC",
+				"condition":       nil,
 				"trackMembership": false,
 				"memberCount":     100,
 			},
@@ -111,6 +119,15 @@ func TestListSegments(t *testing.T) {
 	}
 	if segments[0].ID != "seg1" {
 		t.Errorf("segments[0].id = %s, want seg1", segments[0].ID)
+	}
+	if segments[0].Condition == nil || segments[0].Condition.Logic != LogicOr {
+		t.Errorf("segments[0].condition = %+v, want logic OR", segments[0].Condition)
+	}
+	if segments[1].Type != SegmentStatic {
+		t.Errorf("segments[1].type = %s, want STATIC", segments[1].Type)
+	}
+	if segments[1].Condition != nil {
+		t.Errorf("segments[1].condition = %+v, want nil", segments[1].Condition)
 	}
 	if segments[1].MemberCount != 100 {
 		t.Errorf("segments[1].memberCount = %d, want 100", segments[1].MemberCount)

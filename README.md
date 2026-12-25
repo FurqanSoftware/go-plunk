@@ -188,13 +188,22 @@ err := client.SendCampaign(ctx, "campaign_id", &plunk.SendCampaignRequest{
 // Create a segment
 segment, err := client.CreateSegment(ctx, &plunk.CreateSegmentRequest{
     Name: "Premium Users",
-    Filters: plunk.SegmentFilters{
-        Operator: "AND",
-        Conditions: []plunk.SegmentCondition{
-            {Field: "data.plan", Operator: "equals", Value: "premium"},
+    Condition: &plunk.FilterCondition{
+        Logic: plunk.LogicAnd,
+        Groups: []plunk.FilterGroup{
+            {Filters: []plunk.Filter{
+                {Field: "data.plan", Operator: plunk.OpEquals, Value: "premium"},
+                {Field: "email.opened", Operator: plunk.OpTriggeredWithin, Value: 14, Unit: plunk.UnitDays},
+            }},
         },
     },
     TrackMembership: true,
+})
+
+// Create a segment with manually managed members
+segment, err := client.CreateSegment(ctx, &plunk.CreateSegmentRequest{
+    Name: "Beta Testers",
+    Type: plunk.SegmentStatic,
 })
 
 // List segments
