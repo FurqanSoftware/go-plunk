@@ -9,6 +9,54 @@ import (
 	"testing"
 )
 
+func TestSendOptionalFields(t *testing.T) {
+	yes, no := true, false
+	tests := []struct {
+		name string
+		req  *SendRequest
+		want string
+	}{
+		{
+			"unset",
+			&SendRequest{To: []Address{Addr("user@example.com")}, Template: "t1"},
+			`{"to":"user@example.com","template":"t1"}`,
+		},
+		{
+			"sender without name",
+			&SendRequest{To: []Address{Addr("user@example.com")}, From: Addr("hello@acme.com"), Template: "t1"},
+			`{"to":"user@example.com","from":"hello@acme.com","template":"t1"}`,
+		},
+		{
+			"sender with name",
+			&SendRequest{To: []Address{Addr("user@example.com")}, From: Address{Name: "Acme", Email: "hello@acme.com"}, Template: "t1"},
+			`{"to":"user@example.com","from":{"name":"Acme","email":"hello@acme.com"},"template":"t1"}`,
+		},
+		{
+			"subscribed",
+			&SendRequest{To: []Address{Addr("user@example.com")}, Template: "t1", Subscribed: &yes},
+			`{"to":"user@example.com","template":"t1","subscribed":true}`,
+		},
+		{
+			"unsubscribed",
+			&SendRequest{To: []Address{Addr("user@example.com")}, Template: "t1", Subscribed: &no},
+			`{"to":"user@example.com","template":"t1","subscribed":false}`,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+				if body, _ := io.ReadAll(r.Body); string(body) != tt.want {
+					t.Errorf("body = %s, want %s", body, tt.want)
+				}
+				io.WriteString(w, `{"success":true,"data":{"emails":[]}}`)
+			})
+			if _, err := c.Send(context.Background(), tt.req); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
 func TestSendDelivery(t *testing.T) {
 	tests := []struct {
 		name     string

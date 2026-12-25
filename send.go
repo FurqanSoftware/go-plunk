@@ -31,13 +31,20 @@ type SendRequest struct {
 	// [ErrIdempotencyKeyReused].
 	IdempotencyKey string
 
-	To          []Address
-	From        Address
-	Subject     string
-	Body        string
-	Template    string
-	Name        string
-	Subscribed  bool
+	To []Address
+
+	// From is the sender. It can be left empty if the template has a sender.
+	From Address
+
+	Subject  string
+	Body     string
+	Template string
+	Name     string
+
+	// Subscribed sets the subscription state of the recipients. If nil, existing
+	// contacts keep their state, and new contacts are not subscribed.
+	Subscribed *bool
+
 	Data        map[string]any
 	Headers     map[string]string
 	Reply       string
@@ -124,12 +131,12 @@ type SendContact struct {
 
 type sendRequest struct {
 	To          toField           `json:"to"`
-	From        Address           `json:"from"`
+	From        *Address          `json:"from,omitempty"`
 	Subject     string            `json:"subject,omitempty"`
 	Body        string            `json:"body,omitempty"`
 	Template    string            `json:"template,omitempty"`
 	Name        string            `json:"name,omitempty"`
-	Subscribed  bool              `json:"subscribed,omitempty"`
+	Subscribed  *bool             `json:"subscribed,omitempty"`
 	Data        map[string]any    `json:"data,omitempty"`
 	Headers     map[string]string `json:"headers,omitempty"`
 	Reply       string            `json:"reply,omitempty"`
@@ -144,7 +151,6 @@ type sendRequest struct {
 func (c *Client) Send(ctx context.Context, req *SendRequest) (*SendResponse, error) {
 	jr := sendRequest{
 		To:          toField(req.To),
-		From:        req.From,
 		Subject:     req.Subject,
 		Body:        req.Body,
 		Template:    req.Template,
@@ -155,6 +161,9 @@ func (c *Client) Send(ctx context.Context, req *SendRequest) (*SendResponse, err
 		Reply:       req.Reply,
 		Attachments: req.Attachments,
 		Delivery:    req.Delivery,
+	}
+	if req.From != (Address{}) {
+		jr.From = &req.From
 	}
 
 	var resp struct {

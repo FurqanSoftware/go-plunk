@@ -113,6 +113,17 @@ resp, err := client.Send(ctx, &plunk.SendRequest{
 })
 ```
 
+To use a template, set `Template` instead of `Subject` and `Body`. `From` is
+optional if the template has a sender:
+
+```go
+resp, err := client.Send(ctx, &plunk.SendRequest{
+    To:       []plunk.Address{plunk.Addr("recipient@example.com")},
+    Template: "template_id",
+    Data:     map[string]any{"name": "Ana"},
+})
+```
+
 Attachments are base64-encoded. To embed an image in the body, attach it inline
 and reference its `ContentID`:
 
