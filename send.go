@@ -12,6 +12,12 @@ const (
 	SendThrottled = "throttled" // The email was held back by the throttle, and nothing was sent.
 )
 
+// Attachment disposition constants.
+const (
+	DispositionAttachment = "attachment" // A downloadable file.
+	DispositionInline     = "inline"     // An image embedded in the body.
+)
+
 // Throttle scope constants.
 const (
 	ThrottleRecipient = "recipient" // Each recipient is throttled separately.
@@ -76,6 +82,14 @@ type Attachment struct {
 	Filename    string `json:"filename"`
 	Content     string `json:"content"`
 	ContentType string `json:"contentType"`
+
+	// Disposition is one of the Disposition* constants. Plunk defaults to
+	// [DispositionAttachment].
+	Disposition string `json:"disposition,omitempty"`
+
+	// ContentID identifies an inline image, so that the body can reference it as
+	// <img src="cid:...">. It is required for [DispositionInline].
+	ContentID string `json:"contentId,omitempty"`
 }
 
 // SendResponse is the response from [Client.Send].

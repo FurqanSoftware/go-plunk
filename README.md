@@ -113,6 +113,25 @@ resp, err := client.Send(ctx, &plunk.SendRequest{
 })
 ```
 
+Attachments are base64-encoded. To embed an image in the body, attach it inline
+and reference its `ContentID`:
+
+```go
+resp, err := client.Send(ctx, &plunk.SendRequest{
+    To:      []plunk.Address{plunk.Addr("recipient@example.com")},
+    From:    plunk.Address{Name: "Acme", Email: "hello@acme.com"},
+    Subject: "Welcome!",
+    Body:    `<img src="cid:logo"><h1>Hello</h1>`,
+    Attachments: []plunk.Attachment{{
+        Filename:    "logo.png",
+        Content:     base64.StdEncoding.EncodeToString(logo),
+        ContentType: "image/png",
+        Disposition: plunk.DispositionInline,
+        ContentID:   "logo",
+    }},
+})
+```
+
 Set `Delivery` to schedule the email, or to limit how often a recipient gets it:
 
 ```go

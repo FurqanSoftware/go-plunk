@@ -55,6 +55,53 @@ func TestSendDelivery(t *testing.T) {
 	}
 }
 
+func TestSendAttachments(t *testing.T) {
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		var req map[string]any
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			t.Error(err)
+		}
+		want := []any{
+			map[string]any{
+				"filename":    "invoice.pdf",
+				"content":     "cGRm",
+				"contentType": "application/pdf",
+			},
+			map[string]any{
+				"filename":    "logo.png",
+				"content":     "cG5n",
+				"contentType": "image/png",
+				"disposition": "inline",
+				"contentId":   "logo",
+			},
+		}
+		if !reflect.DeepEqual(req["attachments"], want) {
+			t.Errorf("attachments = %v, want %v", req["attachments"], want)
+		}
+		io.WriteString(w, `{"success":true,"data":{"emails":[]}}`)
+	})
+
+	_, err := c.Send(context.Background(), &SendRequest{
+		To:      []Address{Addr("user@example.com")},
+		From:    Addr("hello@acme.com"),
+		Subject: "Hello",
+		Body:    `<img src="cid:logo">`,
+		Attachments: []Attachment{
+			{Filename: "invoice.pdf", Content: "cGRm", ContentType: "application/pdf"},
+			{
+				Filename:    "logo.png",
+				Content:     "cG5n",
+				ContentType: "image/png",
+				Disposition: DispositionInline,
+				ContentID:   "logo",
+			},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestSendStatuses(t *testing.T) {
 	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
 		io.WriteString(w, `{
