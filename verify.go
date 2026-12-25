@@ -22,6 +22,7 @@ type VerifyResponse struct {
 	DomainExists    bool     `json:"domainExists"`
 	HasWebsite      bool     `json:"hasWebsite"`
 	HasMxRecords    bool     `json:"hasMxRecords"`
+	SuggestedEmail  string   `json:"suggestedEmail"` // The likely correction, if a typo was detected.
 	Reasons         []string `json:"reasons"`
 }
 

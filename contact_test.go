@@ -140,6 +140,40 @@ func TestDeleteContact(t *testing.T) {
 	}
 }
 
+func TestUpdateContactEmail(t *testing.T) {
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if body, _ := io.ReadAll(r.Body); string(body) != `{"email":"new@example.com"}` {
+			t.Errorf("body = %s, want only the email", body)
+		}
+		io.WriteString(w, `{"id":"c1","email":"new@example.com","subscribed":true,"snoozedUntil":null}`)
+	})
+
+	resp, err := c.UpdateContact(context.Background(), "c1", &UpdateContactRequest{Email: "new@example.com"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resp.Email != "new@example.com" {
+		t.Errorf("email = %s, want new@example.com", resp.Email)
+	}
+	if resp.SnoozedUntil != nil {
+		t.Errorf("snoozedUntil = %s, want nil", *resp.SnoozedUntil)
+	}
+}
+
+func TestGetSnoozedContact(t *testing.T) {
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, `{"id":"c1","email":"user@example.com","subscribed":false,"snoozedUntil":"2026-12-31T00:00:00.000Z"}`)
+	})
+
+	resp, err := c.GetContact(context.Background(), "c1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resp.SnoozedUntil == nil || *resp.SnoozedUntil != "2026-12-31T00:00:00.000Z" {
+		t.Errorf("snoozedUntil = %v, want 2026-12-31T00:00:00.000Z", resp.SnoozedUntil)
+	}
+}
+
 func TestListContacts(t *testing.T) {
 	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet {

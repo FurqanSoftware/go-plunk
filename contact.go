@@ -16,6 +16,10 @@ type Contact struct {
 	Data       map[string]any `json:"data"`
 	CreatedAt  string         `json:"createdAt"`
 	UpdatedAt  string         `json:"updatedAt"`
+
+	// SnoozedUntil is when a snoozed contact is resubscribed automatically. It is
+	// nil unless the contact is snoozed. Subscribed is false until then.
+	SnoozedUntil *string `json:"snoozedUntil"`
 }
 
 // CreateContactRequest is the request for [Client.CreateContact].
@@ -53,8 +57,10 @@ func (c *Client) GetContact(ctx context.Context, id string) (*Contact, error) {
 	return &resp, nil
 }
 
-// UpdateContactRequest is the request for [Client.UpdateContact].
+// UpdateContactRequest is the request for [Client.UpdateContact]. Fields that are
+// not set are left unchanged.
 type UpdateContactRequest struct {
+	Email      string         `json:"email,omitempty"`
 	Subscribed *bool          `json:"subscribed,omitempty"`
 	Data       map[string]any `json:"data,omitempty"`
 }

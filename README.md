@@ -205,6 +205,9 @@ resp, err := client.Verify(ctx, &plunk.VerifyRequest{
     Email: "user@example.com",
 })
 fmt.Println(resp.Valid)
+if resp.IsTypo {
+    fmt.Println("Did you mean", resp.SuggestedEmail)
+}
 ```
 
 ### Contacts
@@ -221,7 +224,8 @@ contact, err := client.GetContact(ctx, "contact_id")
 
 // Update a contact
 contact, err := client.UpdateContact(ctx, "contact_id", &plunk.UpdateContactRequest{
-    Data: map[string]any{"plan": "enterprise"},
+    Email: "new@example.com",
+    Data:  map[string]any{"plan": "enterprise"},
 })
 
 // Delete a contact

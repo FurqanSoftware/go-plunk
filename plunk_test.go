@@ -203,6 +203,20 @@ func TestVerify(t *testing.T) {
 	}
 }
 
+func TestVerifyTypo(t *testing.T) {
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		io.WriteString(w, `{"success":true,"data":{"email":"user@gmial.com","isTypo":true,"suggestedEmail":"user@gmail.com"}}`)
+	})
+
+	resp, err := c.Verify(context.Background(), &VerifyRequest{Email: "user@gmial.com"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resp.SuggestedEmail != "user@gmail.com" {
+		t.Errorf("suggestedEmail = %s, want user@gmail.com", resp.SuggestedEmail)
+	}
+}
+
 func TestAPIError(t *testing.T) {
 	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
